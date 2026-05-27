@@ -1,0 +1,3 @@
+spring:
+  datasource:
+    url: postgres://orders_db

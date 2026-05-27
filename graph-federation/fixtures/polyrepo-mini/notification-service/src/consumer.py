@@ -1,0 +1,3 @@
+@kafka_listener("order.cancelled")
+async def on_order_cancelled(event: dict):
+    ...
