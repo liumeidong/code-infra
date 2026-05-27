@@ -14,7 +14,7 @@ function expandTilde(value: string): string {
   return value;
 }
 
-function expandRoot(root: string, manifestDir: string): string {
+export function resolveManifestRoot(root: string, manifestDir: string): string {
   const expanded = expandTilde(root);
   if (path.isAbsolute(expanded)) {
     return path.resolve(expanded);
@@ -29,7 +29,7 @@ export function loadManifest(manifestPath: string): Manifest {
   const manifestDir = path.dirname(absoluteManifestPath);
   const raw = fs.readFileSync(absoluteManifestPath, 'utf8');
   const parsed = ManifestSchema.parse(parse(raw));
-  const expandedRoot = expandRoot(parsed.root, manifestDir);
+  const expandedRoot = resolveManifestRoot(parsed.root, manifestDir);
   const repos: RepoEntry[] = parsed.repos.map((repo) => ({
     ...repo,
     absolutePath: path.join(expandedRoot, repo.path),
@@ -37,6 +37,7 @@ export function loadManifest(manifestPath: string): Manifest {
 
   return {
     ...parsed,
+    rootPath: expandedRoot,
     repos,
   };
 }

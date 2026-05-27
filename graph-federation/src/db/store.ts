@@ -7,6 +7,8 @@ export interface FederationDb {
   upsertNode(node: FederationNode): void;
   upsertEdge(edge: FederationEdge): void;
   getEdge(id: string): FederationEdge | undefined;
+  nodeExists(id: string): boolean;
+  countNodes(filter?: { type?: string }): number;
   close(): void;
 }
 
@@ -65,6 +67,9 @@ export function openFederationDb(dbPath: string): FederationDb {
   `);
 
   const getEdgeStmt = db.prepare('SELECT * FROM edges WHERE id = ?');
+  const nodeExistsStmt = db.prepare('SELECT 1 FROM nodes WHERE id = ?');
+  const countAllNodesStmt = db.prepare('SELECT COUNT(*) as c FROM nodes');
+  const countNodesByTypeStmt = db.prepare('SELECT COUNT(*) as c FROM nodes WHERE type = ?');
 
   return {
     upsertNode(node: FederationNode) {
@@ -94,6 +99,17 @@ export function openFederationDb(dbPath: string): FederationDb {
     getEdge(id: string) {
       const row = getEdgeStmt.get(id) as EdgeRow | undefined;
       return row ? rowToEdge(row) : undefined;
+    },
+
+    nodeExists(id: string) {
+      return nodeExistsStmt.get(id) !== undefined;
+    },
+
+    countNodes(filter?: { type?: string }) {
+      if (filter?.type) {
+        return (countNodesByTypeStmt.get(filter.type) as { c: number }).c;
+      }
+      return (countAllNodesStmt.get() as { c: number }).c;
     },
 
     close() {

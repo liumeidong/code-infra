@@ -19,4 +19,7 @@ export const ManifestSchema = z.object({
 });
 
 export type RepoEntry = z.infer<typeof RepoSchema> & { absolutePath: string };
-export type Manifest = z.infer<typeof ManifestSchema> & { repos: Array<RepoEntry> };
+export type Manifest = z.infer<typeof ManifestSchema> & {
+  rootPath: string;
+  repos: Array<RepoEntry>;
+};
