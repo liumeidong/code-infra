@@ -103,7 +103,7 @@ export async function runSyncPipeline(options: PipelineOptions): Promise<Pipelin
   const manifest = loadManifest(options.manifestPath);
   const federationDir = path.join(manifest.rootPath, '.graph-federation');
   const repos = options.repoId
-    ? manifest.repos.filter((repo) => repo.id === options.repoId)
+    ? manifest.repos.filter((repo): repo is RepoEntry => repo.id === options.repoId)
     : manifest.repos;
 
   if (options.repoId && repos.length === 0) {

@@ -3,6 +3,13 @@ import { Command } from 'commander';
 import { runInit } from './cli/commands/init.js';
 import { runStatus } from './cli/commands/status.js';
 import { runSync } from './cli/commands/sync.js';
+import {
+  runQueryImpact,
+  runQueryBlast,
+  runQueryPath,
+  runQueryShared,
+  runQueryContext,
+} from './cli/commands/query.js';
 
 const program = new Command();
 program.name('graph-federation').version('0.1.0');
@@ -40,6 +47,108 @@ program
       dryRun: options.dryRun,
     });
     console.log(JSON.stringify(result));
+  });
+
+const query = program.command('query').description('Federation graph queries');
+
+query
+  .command('impact')
+  .description('Symbol impact analysis (L1 → L2 → federation)')
+  .requiredOption('--manifest <path>', 'Path to manifest.yaml')
+  .requiredOption('--symbol <id>', 'Symbol node id')
+  .option('--max-depth <n>', 'Maximum BFS depth', '3')
+  .option('--min-score <n>', 'Minimum edge score', '0.5')
+  .action((options: { manifest: string; symbol: string; maxDepth: string; minScore: string }) => {
+    console.log(
+      JSON.stringify(
+        runQueryImpact({
+          manifestPath: options.manifest,
+          symbol: options.symbol,
+          maxDepth: Number(options.maxDepth),
+          minScore: Number(options.minScore),
+        }),
+        null,
+        2,
+      ),
+    );
+  });
+
+query
+  .command('blast')
+  .description('Blast radius from http_route or mq node')
+  .requiredOption('--manifest <path>', 'Path to manifest.yaml')
+  .requiredOption('--node <id>', 'Route or mq node id')
+  .option('--max-depth <n>', 'Maximum BFS depth', '3')
+  .option('--min-score <n>', 'Minimum edge score', '0.5')
+  .action((options: { manifest: string; node: string; maxDepth: string; minScore: string }) => {
+    console.log(
+      JSON.stringify(
+        runQueryBlast({
+          manifestPath: options.manifest,
+          node: options.node,
+          maxDepth: Number(options.maxDepth),
+          minScore: Number(options.minScore),
+        }),
+        null,
+        2,
+      ),
+    );
+  });
+
+query
+  .command('path')
+  .description('Shortest path between two services')
+  .requiredOption('--manifest <path>', 'Path to manifest.yaml')
+  .requiredOption('--from <service>', 'Source service id')
+  .requiredOption('--to <service>', 'Target service id')
+  .action((options: { manifest: string; from: string; to: string }) => {
+    console.log(
+      JSON.stringify(
+        runQueryPath({
+          manifestPath: options.manifest,
+          from: options.from,
+          to: options.to,
+        }),
+        null,
+        2,
+      ),
+    );
+  });
+
+query
+  .command('shared')
+  .description('List shared db/cache resources')
+  .requiredOption('--manifest <path>', 'Path to manifest.yaml')
+  .option('--resource <id>', 'Filter by resource id')
+  .action((options: { manifest: string; resource?: string }) => {
+    console.log(
+      JSON.stringify(
+        runQueryShared({
+          manifestPath: options.manifest,
+          resource: options.resource,
+        }),
+        null,
+        2,
+      ),
+    );
+  });
+
+query
+  .command('context')
+  .description('Text search over federation nodes')
+  .requiredOption('--manifest <path>', 'Path to manifest.yaml')
+  .requiredOption('--query <text>', 'Search query')
+  .action((options: { manifest: string; query: string }) => {
+    console.log(
+      JSON.stringify(
+        runQueryContext({
+          manifestPath: options.manifest,
+          query: options.query,
+        }),
+        null,
+        2,
+      ),
+    );
   });
 
 program.parse();
