@@ -2,6 +2,8 @@ import path from 'path';
 import { findCodegraphDb } from '../codegraph/project.js';
 import { listExtractors } from '../extractors/registry.js';
 import type { ExtractResult, ExtractorPlugin, RepoProfile } from '../extractors/types.js';
+import { runGraphifyDeep } from '../l3/graphify-runner.js';
+import { parseRepoMarkdownDocs } from '../l3/markdown-parser.js';
 import { loadManifest } from '../manifest/load.js';
 import type { Manifest, RepoEntry } from '../manifest/schema.js';
 import { needsProfiler, readRepoProfile, runProfiler } from '../profiler/stack-profiler.js';
@@ -37,6 +39,23 @@ function shouldRunCode(layer?: SyncLayer): boolean {
 
 function shouldRunIntegration(layer?: SyncLayer): boolean {
   return layer === undefined || layer === 'integration';
+}
+
+function shouldRunL3(layer?: SyncLayer): boolean {
+  return layer === undefined || layer === 'l3';
+}
+
+export async function runRepoL3(
+  repo: RepoEntry,
+  federationRoot: string,
+): Promise<ExtractResult> {
+  const markdown = await parseRepoMarkdownDocs(repo.id, repo.absolutePath);
+  const graphify = await runGraphifyDeep({
+    repoId: repo.id,
+    rootPath: repo.absolutePath,
+    federationRoot,
+  });
+  return mergeExtractResults(markdown, graphify);
 }
 
 function getExtractorsForRepo(repo: RepoEntry, profile: RepoProfile): ExtractorPlugin[] {
@@ -101,6 +120,10 @@ export async function runRepoPipeline(
 
   if (shouldRunIntegration(layer)) {
     parts.push(await extractRepoIntegration(repo, profile));
+  }
+
+  if (shouldRunL3(layer)) {
+    parts.push(await runRepoL3(repo, federationRoot));
   }
 
   return mergeExtractResults(...parts);
