@@ -153,6 +153,11 @@ function makeDefinesRouteEdge(
   };
 }
 
+function inferMethodFromLine(line: string): string {
+  const match = /(?:httpx|requests)\.(get|post|put|delete|patch)/i.exec(line);
+  return match?.[1] ?? 'get';
+}
+
 function extractFromFile(
   repoId: string,
   rootPath: string,
@@ -195,8 +200,8 @@ function extractFromFile(
     let fMatch: RegExpExecArray | null;
     while ((fMatch = CLIENT_FSTRING_RE.exec(line)) !== null) {
       clientMatches.push({
-        method: fMatch[1],
-        rawPath: fMatch[2],
+        method: inferMethodFromLine(line),
+        rawPath: fMatch[1],
         fromFstring: true,
       });
     }
@@ -206,8 +211,8 @@ function extractFromFile(
       let literalMatch: RegExpExecArray | null;
       while ((literalMatch = CLIENT_LITERAL_RE.exec(line)) !== null) {
         clientMatches.push({
-          method: literalMatch[1],
-          rawPath: literalMatch[2],
+          method: inferMethodFromLine(line),
+          rawPath: literalMatch[1],
           fromFstring: false,
         });
       }
