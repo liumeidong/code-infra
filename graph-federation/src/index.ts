@@ -10,6 +10,7 @@ import {
   runQueryShared,
   runQueryContext,
 } from './cli/commands/query.js';
+import { startMcpServer } from './mcp/server.js';
 
 const program = new Command();
 program.name('graph-federation').version('0.1.0');
@@ -149,6 +150,13 @@ query
         2,
       ),
     );
+  });
+
+program
+  .command('mcp')
+  .description('Start stdio MCP server for federation graph queries')
+  .action(async () => {
+    await startMcpServer();
   });
 
 program.parse();
