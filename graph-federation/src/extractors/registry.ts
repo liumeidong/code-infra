@@ -1,4 +1,5 @@
 import type { ExtractorPlugin } from './types.js';
+import { javaSpringExtractor } from './java/index.js';
 import { pythonFastapiExtractor } from './python/index.js';
 import { typescriptNestExtractor } from './typescript/index.js';
 
@@ -18,3 +19,4 @@ export function listExtractors(): ExtractorPlugin[] {
 
 registerExtractor(pythonFastapiExtractor);
 registerExtractor(typescriptNestExtractor);
+registerExtractor(javaSpringExtractor);
