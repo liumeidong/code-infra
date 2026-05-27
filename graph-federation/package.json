@@ -4,7 +4,7 @@
   "type": "module",
   "bin": { "graph-federation": "./dist/index.js" },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node --input-type=module -e \"import fs from 'fs'; fs.mkdirSync('dist/db',{recursive:true}); fs.copyFileSync('src/db/schema.sql','dist/db/schema.sql');\"",
     "test": "vitest run",
     "dev": "tsx src/index.ts"
   },
