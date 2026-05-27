@@ -1,0 +1,10 @@
+services:
+  api:
+    image: order-api:latest
+    environment:
+      DATABASE_URL: postgresql://postgres:5432/orders
+      REDIS_URL: redis://redis:6379
+  worker:
+    image: order-worker:latest
+    environment:
+      - MONGODB_URI=mongodb://mongo:27017/orders
