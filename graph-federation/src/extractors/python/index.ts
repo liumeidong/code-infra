@@ -12,6 +12,8 @@ const CLIENT_LITERAL_RE =
 const CLIENT_FSTRING_RE =
   /(?:httpx|requests)\.(?:get|post|put|delete|patch)\s*\(\s*f["']([^"']+)["']/gi;
 const HANDLER_DEF_RE = /^\s*(?:async\s+)?def\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(/;
+const KAFKA_PUBLISH_RE = /\.send\s*\(\s*["']([^"']+)["']/gi;
+const KAFKA_LISTENER_RE = /@kafka_listener\s*\(\s*["']([^"']+)["']/gi;
 
 const SKIP_DIRS = new Set(['venv', '.venv', '__pycache__', 'node_modules', '.git']);
 
@@ -61,6 +63,14 @@ function routeNodeId(repoId: string, method: string, normalizedPath: string): st
 
 function clientNodeId(repoId: string, method: string, normalizedPath: string): string {
   return `${repoId}::client:${method.toUpperCase()}:${normalizedPath}`;
+}
+
+function mqPublisherNodeId(repoId: string, topic: string): string {
+  return `${repoId}::mq:publish:${topic}`;
+}
+
+function mqSubscriberNodeId(repoId: string, topic: string): string {
+  return `${repoId}::mq:subscribe:${topic}`;
 }
 
 function symbolNodeId(repoId: string, file: string, name: string): string {
@@ -128,6 +138,44 @@ function makeClientNode(
       method: method.toUpperCase(),
       path: normalized,
       rawPath,
+      file,
+      line,
+    },
+  };
+}
+
+function makeMqPublisherNode(
+  repoId: string,
+  topic: string,
+  file: string,
+  line: number,
+): FederationNode {
+  return {
+    id: mqPublisherNodeId(repoId, topic),
+    type: 'mq_publisher',
+    repoId,
+    layer: 'L2',
+    props: {
+      topic,
+      file,
+      line,
+    },
+  };
+}
+
+function makeMqSubscriberNode(
+  repoId: string,
+  topic: string,
+  file: string,
+  line: number,
+): FederationNode {
+  return {
+    id: mqSubscriberNodeId(repoId, topic),
+    type: 'mq_subscriber',
+    repoId,
+    layer: 'L2',
+    props: {
+      topic,
       file,
       line,
     },
@@ -230,6 +278,28 @@ function extractFromFile(
       if (!seenNodeIds.has(clientNode.id)) {
         seenNodeIds.add(clientNode.id);
         nodes.push(clientNode);
+      }
+    }
+
+    KAFKA_PUBLISH_RE.lastIndex = 0;
+    let publishMatch: RegExpExecArray | null;
+    while ((publishMatch = KAFKA_PUBLISH_RE.exec(line)) !== null) {
+      const topic = publishMatch[1];
+      const publisherNode = makeMqPublisherNode(repoId, topic, file, lineNo);
+      if (!seenNodeIds.has(publisherNode.id)) {
+        seenNodeIds.add(publisherNode.id);
+        nodes.push(publisherNode);
+      }
+    }
+
+    KAFKA_LISTENER_RE.lastIndex = 0;
+    let listenerMatch: RegExpExecArray | null;
+    while ((listenerMatch = KAFKA_LISTENER_RE.exec(line)) !== null) {
+      const topic = listenerMatch[1];
+      const subscriberNode = makeMqSubscriberNode(repoId, topic, file, lineNo);
+      if (!seenNodeIds.has(subscriberNode.id)) {
+        seenNodeIds.add(subscriberNode.id);
+        nodes.push(subscriberNode);
       }
     }
   }

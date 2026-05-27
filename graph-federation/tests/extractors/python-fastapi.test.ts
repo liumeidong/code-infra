@@ -72,6 +72,42 @@ describe('python-fastapi extractor', () => {
     });
     expect(result.nodes).toHaveLength(0);
   });
+
+  it('extracts kafka producer.send topic publishers', async () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'py-kafka-'));
+    try {
+      fs.writeFileSync(
+        path.join(tmpRoot, 'events.py'),
+        'producer.send("order.cancelled")\n',
+      );
+
+      const result = await pythonFastapiExtractor.extract('order-service', tmpRoot, {});
+      const publisher = result.nodes.find((n) => n.type === 'mq_publisher');
+      expect(publisher).toBeDefined();
+      expect(publisher!.props.topic).toBe('order.cancelled');
+      expect(publisher!.id).toBe('order-service::mq:publish:order.cancelled');
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
+  it('extracts @kafka_listener topic subscribers', async () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'py-kafka-'));
+    try {
+      fs.writeFileSync(
+        path.join(tmpRoot, 'handlers.py'),
+        '@kafka_listener("order.cancelled")\nasync def on_cancelled():\n    pass\n',
+      );
+
+      const result = await pythonFastapiExtractor.extract('notification-service', tmpRoot, {});
+      const subscriber = result.nodes.find((n) => n.type === 'mq_subscriber');
+      expect(subscriber).toBeDefined();
+      expect(subscriber!.props.topic).toBe('order.cancelled');
+      expect(subscriber!.id).toBe('notification-service::mq:subscribe:order.cancelled');
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('writeExtractedStaging', () => {
