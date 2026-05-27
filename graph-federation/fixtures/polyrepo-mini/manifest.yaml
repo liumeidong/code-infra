@@ -1,0 +1,20 @@
+version: 1
+org: mini
+root: .
+repos:
+  - id: order-service
+    path: order-service
+    kind: backend
+    languages: [python]
+  - id: payment-service
+    path: payment-service
+    kind: backend
+    languages: [java]
+  - id: notification-service
+    path: notification-service
+    kind: backend
+    languages: [python]
+  - id: web-frontend
+    path: web-frontend
+    kind: frontend
+    languages: [typescript]
