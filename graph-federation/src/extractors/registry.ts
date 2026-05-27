@@ -1,0 +1,18 @@
+import type { ExtractorPlugin } from './types.js';
+import { pythonFastapiExtractor } from './python/index.js';
+
+const plugins = new Map<string, ExtractorPlugin>();
+
+export function registerExtractor(plugin: ExtractorPlugin): void {
+  plugins.set(plugin.id, plugin);
+}
+
+export function getExtractor(id: string): ExtractorPlugin | undefined {
+  return plugins.get(id);
+}
+
+export function listExtractors(): ExtractorPlugin[] {
+  return [...plugins.values()];
+}
+
+registerExtractor(pythonFastapiExtractor);
