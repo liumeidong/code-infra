@@ -1,5 +1,6 @@
 import type { ExtractorPlugin } from './types.js';
 import { pythonFastapiExtractor } from './python/index.js';
+import { typescriptNestExtractor } from './typescript/index.js';
 
 const plugins = new Map<string, ExtractorPlugin>();
 
@@ -16,3 +17,4 @@ export function listExtractors(): ExtractorPlugin[] {
 }
 
 registerExtractor(pythonFastapiExtractor);
+registerExtractor(typescriptNestExtractor);
