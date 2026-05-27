@@ -1,5 +1,6 @@
 import type { FederationEdge } from '../types/edge.js';
 import type { FederationNode } from '../types/node.js';
+import type { ExtractorProfile } from '../profiler/profile-schema.js';
 
 export interface ExtractResult {
   nodes: FederationNode[];
@@ -7,10 +8,7 @@ export interface ExtractResult {
   errors: { file: string; message: string }[];
 }
 
-export interface RepoProfile {
-  extractors?: { enabled?: string[] };
-  patterns?: Record<string, unknown>;
-}
+export type RepoProfile = ExtractorProfile;
 
 export interface ExtractorPlugin {
   id: string;

@@ -56,12 +56,16 @@ function getExtractorsForRepo(repo: RepoEntry, profile: RepoProfile): ExtractorP
 }
 
 async function loadRepoProfile(federationRoot: string, repoId: string): Promise<RepoProfile> {
-  const profilePath = path.join(federationRoot, 'repos', repoId, 'repo-profile.json');
-  try {
-    const raw = await fs.readFile(profilePath, 'utf-8');
-    return JSON.parse(raw) as RepoProfile;
-  } catch {
-    return {};
+  const profile = await readRepoProfile(federationRoot, repoId);
+  return profile ?? {};
+}
+
+async function ensureRepoProfile(
+  repo: RepoEntry,
+  federationRoot: string,
+): Promise<void> {
+  if (await needsProfiler(repo, federationRoot)) {
+    await runProfiler(repo, { federationRoot });
   }
 }
 
@@ -82,6 +86,9 @@ export async function runRepoPipeline(
   federationRoot: string,
   layer?: SyncLayer,
 ): Promise<ExtractResult> {
+  if (shouldRunIntegration(layer)) {
+    await ensureRepoProfile(repo, federationRoot);
+  }
   const profile = await loadRepoProfile(federationRoot, repo.id);
   const parts: ExtractResult[] = [];
 

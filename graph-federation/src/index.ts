@@ -4,6 +4,11 @@ import { runInit } from './cli/commands/init.js';
 import { runStatus } from './cli/commands/status.js';
 import { runSync } from './cli/commands/sync.js';
 import {
+  runProfileConfirm,
+  runProfileRefresh,
+  runProfileShow,
+} from './cli/commands/profile.js';
+import {
   runQueryImpact,
   runQueryBlast,
   runQueryPath,
@@ -31,6 +36,35 @@ program
   .requiredOption('--manifest <path>', 'Path to manifest.yaml')
   .action((options: { manifest: string }) => {
     console.log(JSON.stringify(runStatus({ manifestPath: options.manifest })));
+  });
+
+const profile = program.command('profile').description('Stack profiler repo profiles');
+
+profile
+  .command('show')
+  .description('Show repo profile')
+  .requiredOption('--manifest <path>', 'Path to manifest.yaml')
+  .requiredOption('--repo <id>', 'Repo id')
+  .action(async (options: { manifest: string; repo: string }) => {
+    console.log(JSON.stringify(await runProfileShow({ manifestPath: options.manifest, repoId: options.repo }), null, 2));
+  });
+
+profile
+  .command('refresh')
+  .description('Force refresh repo profile')
+  .requiredOption('--manifest <path>', 'Path to manifest.yaml')
+  .requiredOption('--repo <id>', 'Repo id')
+  .action(async (options: { manifest: string; repo: string }) => {
+    console.log(JSON.stringify(await runProfileRefresh({ manifestPath: options.manifest, repoId: options.repo }), null, 2));
+  });
+
+profile
+  .command('confirm')
+  .description('Confirm repo profile (sets confidence to extracted)')
+  .requiredOption('--manifest <path>', 'Path to manifest.yaml')
+  .requiredOption('--repo <id>', 'Repo id')
+  .action(async (options: { manifest: string; repo: string }) => {
+    console.log(JSON.stringify(await runProfileConfirm({ manifestPath: options.manifest, repoId: options.repo }), null, 2));
   });
 
 program
