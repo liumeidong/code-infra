@@ -1,10 +1,10 @@
-import fs from 'fs/promises';
 import path from 'path';
 import { findCodegraphDb } from '../codegraph/project.js';
 import { listExtractors } from '../extractors/registry.js';
 import type { ExtractResult, ExtractorPlugin, RepoProfile } from '../extractors/types.js';
 import { loadManifest } from '../manifest/load.js';
 import type { Manifest, RepoEntry } from '../manifest/schema.js';
+import { needsProfiler, readRepoProfile, runProfiler } from '../profiler/stack-profiler.js';
 import { projectRepoL1 } from './l1-projector.js';
 import { mergeExtractResults } from './merge.js';
 import { writeExtractedStaging } from './staging.js';
