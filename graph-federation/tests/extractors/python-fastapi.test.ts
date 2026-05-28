@@ -91,6 +91,51 @@ describe('python-fastapi extractor', () => {
     }
   });
 
+  it('composes full path from APIRouter prefix and include_router mounts', async () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'py-nested-'));
+    try {
+      fs.mkdirSync(path.join(tmpRoot, 'api', 'v1'), { recursive: true });
+      fs.writeFileSync(
+        path.join(tmpRoot, 'api', 'v1', 'agent_kb.py'),
+        `from fastapi import APIRouter
+
+router = APIRouter(prefix='/agent_kb')
+
+@router.post('/tasks/create_knowledge')
+async def create_knowledge():
+    pass
+`,
+      );
+      fs.writeFileSync(
+        path.join(tmpRoot, 'api', 'v1', '__init__.py'),
+        `from api.v1.agent_kb import router as agent_kb_router`,
+      );
+      fs.writeFileSync(
+        path.join(tmpRoot, 'api', 'router.py'),
+        `from fastapi import APIRouter
+from api.v1 import (agent_kb_router)
+
+router = APIRouter(prefix='/api/v1')
+router.include_router(agent_kb_router)
+`,
+      );
+
+      const result = await pythonFastapiExtractor.extract('bisheng-like', tmpRoot, {});
+      const route = result.nodes.find(
+        (n) =>
+          n.type === 'http_route' &&
+          n.props.method === 'POST' &&
+          n.props.path === '/api/v1/agent_kb/tasks/create_knowledge',
+      );
+      expect(route).toBeDefined();
+      expect(route!.id).toBe(
+        'bisheng-like::route:POST:/api/v1/agent_kb/tasks/create_knowledge',
+      );
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
   it('extracts @kafka_listener topic subscribers', async () => {
     const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'py-kafka-'));
     try {

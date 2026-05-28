@@ -4,9 +4,14 @@ import { normalizePath } from '../../linker/normalize-path.js';
 import type { FederationEdge } from '../../types/edge.js';
 import type { FederationNode } from '../../types/node.js';
 import type { ExtractResult, ExtractorPlugin, RepoProfile } from '../types.js';
+import {
+  buildRouterPrefixIndex,
+  combineRoutePath,
+  type RouterPrefixIndex,
+} from './router-prefix.js';
 
 const ROUTE_DECORATOR_RE =
-  /@(?:router|app)\.(get|post|put|delete|patch)\s*\(\s*["']([^"']+)["']/gi;
+  /@(\w+)\.(get|post|put|delete|patch)\s*\(\s*(?:["']([^"']*)["'])?/gi;
 const CLIENT_LITERAL_RE =
   /(?:httpx|requests)\.(?:get|post|put|delete|patch)\s*\(\s*["']([^"']+)["']/gi;
 const CLIENT_FSTRING_RE =
@@ -211,6 +216,7 @@ function extractFromFile(
   rootPath: string,
   filePath: string,
   content: string,
+  prefixIndex: RouterPrefixIndex,
 ): Pick<ExtractResult, 'nodes' | 'edges'> {
   const nodes: FederationNode[] = [];
   const edges: FederationEdge[] = [];
@@ -225,8 +231,11 @@ function extractFromFile(
     ROUTE_DECORATOR_RE.lastIndex = 0;
     let routeMatch: RegExpExecArray | null;
     while ((routeMatch = ROUTE_DECORATOR_RE.exec(line)) !== null) {
-      const method = routeMatch[1];
-      const rawPath = routeMatch[2];
+      const routerVar = routeMatch[1];
+      const method = routeMatch[2];
+      const methodPath = routeMatch[3] ?? '';
+      const routerPrefix = prefixIndex.resolve(file, routerVar);
+      const rawPath = combineRoutePath(routerPrefix, methodPath);
       const routeNode = makeRouteNode(repoId, method, rawPath, file, lineNo);
       if (!seenNodeIds.has(routeNode.id)) {
         seenNodeIds.add(routeNode.id);
@@ -320,15 +329,36 @@ export const pythonFastapiExtractor: ExtractorPlugin = {
     const errors: ExtractResult['errors'] = [];
 
     const files = await walkPyFiles(rootPath);
+    const slices: Array<{ relPath: string; content: string; absPath: string }> = [];
+
     for (const filePath of files) {
       try {
         const content = await fs.readFile(filePath, 'utf-8');
-        const extracted = extractFromFile(repoId, rootPath, filePath, content);
+        slices.push({
+          relPath: relPath(rootPath, filePath),
+          content,
+          absPath: filePath,
+        });
+      } catch (err) {
+        errors.push({
+          file: relPath(rootPath, filePath),
+          message: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+
+    const prefixIndex = buildRouterPrefixIndex(
+      slices.map(({ relPath, content }) => ({ relPath, content })),
+    );
+
+    for (const { relPath, content, absPath } of slices) {
+      try {
+        const extracted = extractFromFile(repoId, rootPath, absPath, content, prefixIndex);
         nodes.push(...extracted.nodes);
         edges.push(...extracted.edges);
       } catch (err) {
         errors.push({
-          file: relPath(rootPath, filePath),
+          file: relPath,
           message: err instanceof Error ? err.message : String(err),
         });
       }

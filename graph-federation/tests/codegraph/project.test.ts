@@ -185,6 +185,56 @@ describe('projectCodegraph', () => {
     });
   });
 
+  it('projects call edges when edges use source and target columns', () => {
+    const dbPath = path.join(tmpDir, 'codegraph-v2.db');
+    writeDb(dbPath, (db) => {
+      db.exec(`
+        CREATE TABLE nodes (
+          id TEXT PRIMARY KEY,
+          kind TEXT NOT NULL,
+          name TEXT NOT NULL,
+          qualified_name TEXT,
+          file_path TEXT NOT NULL,
+          language TEXT NOT NULL,
+          start_line INTEGER,
+          end_line INTEGER
+        );
+        CREATE TABLE edges (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          source TEXT NOT NULL,
+          target TEXT NOT NULL,
+          kind TEXT NOT NULL,
+          line INTEGER
+        );
+      `);
+      db.prepare(
+        `INSERT INTO nodes (id, kind, name, qualified_name, file_path, language, start_line, end_line)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).run('n1', 'function', 'foo', 'foo', 'src/a.ts', 'typescript', 10, 15);
+      db.prepare(
+        `INSERT INTO nodes (id, kind, name, qualified_name, file_path, language, start_line, end_line)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).run('n2', 'function', 'bar', 'bar', 'src/b.ts', 'typescript', 20, 25);
+      db.prepare('INSERT INTO edges (source, target, kind, line) VALUES (?, ?, ?, ?)').run(
+        'n1',
+        'n2',
+        'calls',
+        12,
+      );
+    });
+
+    const result = projectCodegraph('gateway-repo', dbPath);
+
+    expect(result.errors).toEqual([]);
+    expect(result.edges).toHaveLength(1);
+    expect(result.edges[0]).toMatchObject({
+      type: 'calls',
+      src: 'gateway-repo::symbol:n1',
+      dst: 'gateway-repo::symbol:n2',
+      evidence: ['src/a.ts:12'],
+    });
+  });
+
   it('returns an error when schema is unsupported', () => {
     const dbPath = path.join(tmpDir, 'empty.db');
     writeDb(dbPath, (db) => {

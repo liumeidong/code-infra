@@ -26,6 +26,15 @@ function tableColumns(db: Database.Database, tableName: string): Set<string> {
   return new Set(rows.map((row) => row.name));
 }
 
+function pickEdgeColumn(columns: Set<string>, candidates: string[]): string | null {
+  for (const candidate of candidates) {
+    if (columns.has(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
 function detectSchema(db: Database.Database): SchemaKind | null {
   if (hasTable(db, 'nodes')) {
     return 'nodes-edges';
@@ -243,14 +252,18 @@ function projectNodesEdgesSchema(
   }
 
   const edgeColumns = tableColumns(db, 'edges');
-  const sourceCol = edgeColumns.has('source_id') ? 'source_id' : 'from_id';
-  const targetCol = edgeColumns.has('target_id') ? 'target_id' : 'to_id';
+  const sourceCol = pickEdgeColumn(edgeColumns, ['source_id', 'from_id', 'source']);
+  const targetCol = pickEdgeColumn(edgeColumns, ['target_id', 'to_id', 'target']);
   const kindCol = edgeColumns.has('kind') ? 'kind' : null;
   const lineNumberCol = edgeColumns.has('line_number')
     ? 'line_number'
     : edgeColumns.has('line')
       ? 'line'
       : null;
+
+  if (!sourceCol || !targetCol) {
+    return { nodes, edges };
+  }
 
   const edgeSelect = [sourceCol, targetCol, kindCol, lineNumberCol].filter(Boolean).join(', ');
   const edgeRows = db.prepare(`SELECT ${edgeSelect} FROM edges`).all() as Record<string, unknown>[];

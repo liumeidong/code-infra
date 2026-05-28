@@ -15,6 +15,7 @@ import {
   runQueryShared,
   runQueryContext,
 } from './cli/commands/query.js';
+import { runServe } from './cli/commands/serve.js';
 import { startMcpServer } from './mcp/server.js';
 
 const program = new Command();
@@ -191,6 +192,15 @@ program
   .description('Start stdio MCP server for federation graph queries')
   .action(async () => {
     await startMcpServer();
+  });
+
+program
+  .command('serve')
+  .description('Start local Web UI (127.0.0.1 only)')
+  .requiredOption('--manifest <path>', 'Path to manifest.yaml')
+  .option('--port <n>', 'Port', '9473')
+  .action(async (options: { manifest: string; port: string }) => {
+    await runServe({ manifestPath: options.manifest, port: Number(options.port) });
   });
 
 program.parse();

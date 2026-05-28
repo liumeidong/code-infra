@@ -113,6 +113,30 @@ describe('linkHttp', () => {
     expect(edges[0].dst).toBe('payment-service::route:refund');
   });
 
+  it('links frontend client to backend route with composed FastAPI prefix path', () => {
+    const routes = [
+      {
+        repoId: 'bisheng',
+        method: 'POST',
+        path: '/api/v1/agent_kb/tasks/create_knowledge',
+        nodeId: 'bisheng::route:POST:/api/v1/agent_kb/tasks/create_knowledge',
+      },
+    ];
+    const clients = [
+      {
+        repoId: 'shenshan-agent',
+        method: 'POST',
+        path: '/api/v1/agent_kb/tasks/create_knowledge',
+        nodeId: 'shenshan-agent::client:POST:/api/v1/agent_kb/tasks/create_knowledge',
+      },
+    ];
+
+    const edges = linkHttp(clients, routes, {});
+    expect(edges).toHaveLength(1);
+    expect(edges[0].confidence).toBe('extracted');
+    expect(edges[0].dst).toBe('bisheng::route:POST:/api/v1/agent_kb/tasks/create_knowledge');
+  });
+
   it('boosts match using envMap', () => {
     const routes = [
       {
